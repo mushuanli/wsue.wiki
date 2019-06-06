@@ -1,0 +1,448 @@
+# 1. 介绍
+## 1.1. kubernetes介绍
+
+
+Kubernetes(k8s)是Google开源的容器集群管理系统（谷歌内部:Borg）, 在Docker技术的基础上，为容器化的应用提供部署运行、资源调度、服务发现和动态伸缩等一系列完整功能，提高了大规模容器集群管理的便捷性。下面是他的主要功能：
+
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1.png?raw=true)
+
+
+
+kubernetes的两个设计理念依赖：
+
+1. docker。
+它让开发者将自己的应用以及依赖打包到一个可移植的容器中，让应用程序的运行可以实现环境无关。docker是微服务良好的载体。
+
+2. 微服务。
+随着软件变得越来越复杂，一个完整的后端服务不再是单体服务，而是由多个职责和功能不同的服务组成，服务之间复杂的拓扑关系以及单机已经无法满足的性能需求使得软件的部署和运维工作变得非常复杂，这也就使得部署和运维大型集群变成了非常迫切的需求。微服务应运而生。
+
+
+Kubernetes优势:
+* 　　　　 - 容器编排
+* 　　　　 - 轻量级
+* 　　　　 - 开源
+* 　　　　 - 弹性伸缩
+* 　　　　 - 负载均衡
+
+
+
+kubernetes架构，如下图，由一个master和多个worker(也叫Node/Slave)组成, Master负责管理集群，提供集群的资源数据访问入口, Worker(Node/Slave)用来承载被分配Pod的运行，是Pod运行的宿主机：
+
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/2.jpg?raw=true)
+
+内部工作流程交互如下：
+
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/3.png?raw=true)
+
+## 1.2. kubernetes关键概念
+### 1.2.1. Master
+k8s集群的管理节点，负责管理集群，提供集群的资源数据访问入口。
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/4.png?raw=true)
+
+拥有Etcd存储服务（可选），运行Api Server进程，Controller Manager服务进程及Scheduler服务进程，关联工作节点Node。
+
+Kubernetes API server提供HTTP Rest接口的关键服务进程，是Kubernetes里所有资源的增、删、改、查等操作的唯一入口。也是集群控制的入口进程；
+
+Kubernetes Controller Manager是Kubernetes所有资源对象的自动化控制中心；
+
+Kubernetes Schedule是负责资源调度（Pod调度）的进程。
+
+### 1.2.2. Node（Worker）
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/5.png?raw=true)
+
+Node是Kubernetes集群操作的单元，用来承载被分配Pod的运行，是Pod运行的宿主机。关联Master管理节点，拥有名称和IP、系统资源信息。
+
+运行docker eninge服务，守护进程kunelet及负载均衡器kube-proxy.
+每个Node节点都运行着以下一组关键进程
+kubelet：负责对Pod对于的容器的创建、启停等任务
+kube-proxy：实现Kubernetes Service的通信与负载均衡机制的重要组件
+Docker Engine（Docker）：Docker引擎，负责本机容器的创建和管理工作。
+
+### 1.2.3. POD
+在Kubernetes中最小的部署单位。
+
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/6.png?raw=true)
+
+Pod由一至多个容器所组成，而在一般应用层面上由于下述几点原因，使其较接近于一般使用的VM:
+
+* 共享同样的IP位址及Port space
+同个Pod内的容器可以透过localhost来互相沟通
+
+Pod可以直接透过该IP和其他Pod进行联系，但一般而言我们会透过service来取代直接Pod存取
+* 共享储存空间（volumes）
+* 耦合性较高之应用，例如：
+
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/7.png?raw=true)
+
+### 1.2.4. Replication Controller
+用来管理Pod的副本，保证集群中存在指定数量的Pod副本。
+
+集群中副本的数量大于指定数量，则会停止指定数量之外的多余容器数量，反之，则会启动少于指定数量个数的容器，保证数量不变。
+
+Replication Controller是实现弹性伸缩、动态扩容和滚动升级的核心。
+
+### 1.2.5. service
+Kubernetes Service是个抽象化的概念，主要定义了逻辑上的一群Pod（带着相同标签、做类似事情的一群Pod）以及如何存取他们的规则。
+
+Service作为中介层，避免使用者和Pod进行直接联机，除了让我们服务维持一定弹性能够选择不同的Pod来处理请求外，某种程度上亦避免裸露无谓的Port而导致信息安全问题。
+
+对于使用者而言，仅须知道有人会处理他们的请求，而毋须知道实际上处理的人是谁。
+
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/8.jpg?raw=true)
+
+关于Service相关IP：
+
+    Pod IP：每个pod 都有独立的虚拟IP
+
+    Cluster IP：是Service的内部IP，可以看成一个域名解析，解析最后发给哪个POD，可以用做内部POD访问服务。
+
+    External IP: 是Service的外部IP，对外提供给Client。
+
+Pod IP 和 Cluster IP 都是kubernetes内部ip，通过 iptables 实现路由。
+
+### 1.2.6. Label
+Kubernetes中的任意API对象都是通过Label进行标识，Label的实质是一系列的Key/Value键值对，其中key于value由用户自己指定。
+
+Label可以附加在各种资源对象上，如Node、Pod、Service、RC等，一个资源对象可以定义任意数量的Label，同一个Label也可以被添加到任意数量的资源对象上去。
+
+Label是Replication Controller和Service运行的基础，二者通过Label来进行关联Node上运行的Pod。
+
+## 1.3. kubernetes的YAML文件
+kubernetes使用YAML写配置信息， YAML语法规则：
+
+* 大小写敏感
+* 使用缩进表示层级关系
+* 缩进时不允许使用Tal键，只允许使用空格
+* 缩进的空格数目不重要，只要相同层级的元素左侧对齐即可
+* ”#” 表示注释，从这个字符一直到行尾，都会被解析器忽略
+
+
+Kubernetes有三个你应该知道的对象类型：
+
+* Pods - 运行一个或多个密切相关的容器
+* Service - 在Kubernetes集群中建立网络
+* Deployment - 维护一组相同的pod，确保它们具有正确的配置并且存在正确的数量。
+
+Pod：
+
+* 运行一组容器
+* 适合一次性开发目的
+* 很少直接用于生产
+
+Deployment：
+
+* 运行一组相同的pod
+* 监视每个pod的状态，并根据需要进行更新
+* 对开发者有好处
+* 适合生产
+
+
+尽量避免使用Pod并实施Deployments来管理容器作为类型的对象Pod在节点故障或pod终止时不会被重新安排（或自我修复）。
+
+###  1.3.1. K8S关于yaml几种类型
+这里有更多例子：
+
+https://cheatsheet.dennyzhang.com/kubernetes-yaml-templates
+
+
+
+
+下面是一些常用例子：
+
+
+
+* Endpoints
+
+可以把外部的链接到k8s系统中，如下将一个mysql连接到k8s中。
+```
+kind: Endpoints
+apiVersion: v1
+metadata:
+  name: mysql-production
+  namespace: test
+subsets:
+  - addresses:
+      - ip: 10.0.0.82    # 外部mysql ip
+    ports:
+      - port: 3306       # 外部mysql 端口
+```
+
+* service
+
+```
+
+  apiVersion: v1
+   kind: Service
+   metadata:
+     name: mysql-production
+     namespace: test
+   spec:
+     ports:
+       - port: 3306
+# port: 3306为内部IP
+name: mysql-production #为service名称
+# 此时mysql-production.test即为mysql的虚拟IP，其他可配置该字段连接到mysql，例如
+#   "java","-Dspring.datasource.url=jdbc:mysql://mysql-production.test:3306/config", "-jar", "xxx.jar"
+
+```
+
+
+###  1.3.2. pod配置例子
+
+```
+apiVersion: v1             #指定api版本，此值必须在kubectl apiversion中 
+kind: Pod                  #指定创建资源的角色/类型 
+metadata:                  #资源的元数据/属性 
+  name: web04-pod          #资源的名字，在同一个namespace中必须唯一 
+  labels:                  #设定资源的标签，详情请见http://blog.csdn.net/liyingke112/article/details/77482384
+    k8s-app: apache 
+    version: v1 
+    kubernetes.io/cluster-service: "true" 
+  annotations:             #自定义注解列表 
+    - name: String         #自定义注解名字 
+spec:#specification of the resource content 指定该资源的内容 
+  restartPolicy: Always    #表明该容器一直运行，默认k8s的策略，在此容器退出后，会立即创建一个相同的容器 
+  nodeSelector:            #节点选择，先给主机打标签kubectl label nodes kube-node1 zone=node1 
+    zone: node1 
+  containers: 
+  - name: web04-pod        #容器的名字 
+    image: web:apache      #容器使用的镜像地址 
+    imagePullPolicy: Never #三个选择Always、Never、IfNotPresent，每次启动时检查和更新（从registery）images的策略，
+                           # Always，每次都检查
+                           # Never，每次都不检查（不管本地是否有）
+                           # IfNotPresent，如果本地有就不检查，如果没有就拉取
+    command: ['sh']        #启动容器的运行命令，将覆盖容器中的Entrypoint,对应Dockefile中的ENTRYPOINT 
+    args: ["$(str)"]       #启动容器的命令参数，对应Dockerfile中CMD参数 
+    env:                   #指定容器中的环境变量 
+    - name: str            #变量的名字 
+      value: "/etc/run.sh" #变量的值 
+    resources:             #资源管理，请求请见http://blog.csdn.net/liyingke112/article/details/77452630
+      requests:            #容器运行时，最低资源需求，也就是说最少需要多少资源容器才能正常运行 
+        cpu: 0.1           #CPU资源（核数），两种方式，浮点数或者是整数+m，0.1=100m，最少值为0.001核（1m）
+        memory: 32Mi       #内存使用量 
+      limits:              #资源限制 
+        cpu: 0.5 
+        memory: 32Mi 
+    ports: 
+    - containerPort: 80    #容器开发对外的端口
+      name: httpd          #名称
+      protocol: TCP 
+    livenessProbe:         #pod内容器健康检查的设置，详情请见http://blog.csdn.net/liyingke112/article/details/77531584
+      httpGet:             #通过httpget检查健康，返回200-399之间，则认为容器正常 
+        path: /            #URI地址 
+        port: 80 
+        #host: 127.0.0.1   #主机地址 
+        scheme: HTTP 
+      initialDelaySeconds: 180 #表明第一次检测在容器启动后多长时间后开始 
+      timeoutSeconds: 5    #检测的超时时间 
+      periodSeconds: 15    #检查间隔时间 
+      #也可以用这种方法 
+      #exec: 执行命令的方法进行监测，如果其退出码不为0，则认为容器正常 
+      #  command: 
+      #    - cat 
+      #    - /tmp/health 
+      #也可以用这种方法 
+      #tcpSocket: //通过tcpSocket检查健康  
+      #  port: number  
+    lifecycle:             #生命周期管理 
+      postStart:           #容器运行之前运行的任务 
+        exec: 
+          command: 
+            - 'sh' 
+            - 'yum upgrade -y' 
+      preStop:             #容器关闭之前运行的任务 
+        exec: 
+          command: ['service httpd stop'] 
+    volumeMounts:          #详情请见http://blog.csdn.net/liyingke112/article/details/76577520
+    - name: volume         #挂载设备的名字，与volumes[*].name 需要对应   
+      mountPath: /data     #挂载到容器的某个路径下 
+      readOnly: True 
+  volumes:                 #定义一组挂载设备 
+  - name: volume           #定义一个挂载设备的名字 
+    #meptyDir: {} 
+    hostPath: 
+      path: /opt           #挂载设备类型为hostPath，路径为宿主机下的/opt,这里设备类型支持很多种 
+```
+
+### 1.3.3. deployment
+部署一个Pod，内部只能链接service，无法互相链接.
+
+```
+apiVersion: extensions/v1beta1   #接口版本
+kind: Deployment                 #接口类型
+metadata:
+  name: cango-demo               #Deployment名称
+  namespace: cango-prd           #命名空间
+  labels:
+    app: cango-demo              #标签
+spec:
+  replicas: 3
+  strategy:
+    rollingUpdate:  ##由于replicas为3,则整个升级,pod个数在2-4个之间
+      maxSurge: 1      #滚动升级时会先启动1个pod
+      maxUnavailable: 1 #滚动升级时允许的最大Unavailable的pod个数
+  template:        
+    metadata:
+      labels:
+        app: cango-demo  #模板名称必填
+    sepc: #定义容器模板，该模板可以包含多个容器
+      containers:                                                                  
+        - name: cango-demo                                                           #镜像名称
+          image: swr.cn-east-2.myhuaweicloud.com/cango-prd/cango-demo:0.0.1-SNAPSHOT #镜像地址
+          command: [ "/bin/sh","-c","cat /etc/config/path/to/special-key" ]    #启动命令
+          args:                                                                #启动参数
+            - '-storage.local.retention=$(STORAGE_RETENTION)'
+            - '-storage.local.memory-chunks=$(STORAGE_MEMORY_CHUNKS)'
+            - '-config.file=/etc/prometheus/prometheus.yml'
+            - '-alertmanager.url=http://alertmanager:9093/alertmanager'
+            - '-web.external-url=$(EXTERNAL_URL)'
+    #如果command和args均没有写，那么用Docker默认的配置。
+    #如果command写了，但args没有写，那么Docker默认的配置会被忽略而且仅仅执行.yaml文件的command（不带任何参数的）。
+    #如果command没写，但args写了，那么Docker默认配置的ENTRYPOINT的命令行会被执行，但是调用的参数是.yaml中的args。
+    #如果如果command和args都写了，那么Docker默认的配置被忽略，使用.yaml的配置。
+          imagePullPolicy: IfNotPresent  #如果不存在则拉取
+          livenessProbe:       #表示container是否处于live状态。如果LivenessProbe失败，LivenessProbe将会通知kubelet对应的container不健康了。随后kubelet将kill掉container，并根据RestarPolicy进行进一步的操作。默认情况下LivenessProbe在第一次检测之前初始化值为Success，如果container没有提供LivenessProbe，则也认为是Success；
+            httpGet:
+              path: /health #如果没有心跳检测接口就为/
+              port: 8080
+              scheme: HTTP
+            initialDelaySeconds: 60 ##启动后延时多久开始运行检测
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /health #如果没有心跳检测接口就为/
+              port: 8080
+              scheme: HTTP
+            initialDelaySeconds: 30 ##启动后延时多久开始运行检测
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 5
+          resources:              ##CPU内存限制
+            requests:
+              cpu: 2
+              memory: 2048Mi
+            limits:
+              cpu: 2
+              memory: 2048Mi
+          env:                    ##通过环境变量的方式，直接传递pod=自定义Linux OS环境变量
+            - name: LOCAL_KEY     #本地Key
+              value: value
+            - name: CONFIG_MAP_KEY  #局策略可使用configMap的配置Key，
+              valueFrom:
+                configMapKeyRef:
+                  name: special-config   #configmap中找到name为special-config
+                  key: special.type      #找到name为special-config里data下的key
+          ports:
+            - name: http
+              containerPort: 8080 #对service暴露端口
+          volumeMounts:     #挂载volumes中定义的磁盘
+          - name: log-cache
+            mount: /tmp/log
+          - name: sdb       #普通用法，该卷跟随容器销毁，挂载一个目录
+            mountPath: /data/media   
+          - name: nfs-client-root    #直接挂载硬盘方法，如挂载下面的nfs目录到/mnt/nfs
+            mountPath: /mnt/nfs
+          - name: example-volume-config  #高级用法第1种，将ConfigMap的log-script,backup-script分别挂载到/etc/config目录下的一个相对路径path/to/...下，如果存在同名文件，直接覆盖。
+            mountPath: /etc/config      
+          - name: rbd-pvc                #高级用法第2中，挂载PVC(PresistentVolumeClaim)
+  
+#使用volume将ConfigMap作为文件或目录直接挂载，其中每一个key-value键值对都会生成一个文件，key为文件名，value为内容，
+  volumes:  # 定义磁盘给上面volumeMounts挂载
+  - name: log-cache
+    emptyDir: {}
+  - name: sdb  #挂载宿主机上面的目录
+    hostPath:
+      path: /any/path/it/will/be/replaced
+  - name: example-volume-config  # 供ConfigMap文件内容到指定路径使用
+    configMap:
+      name: example-volume-config  #ConfigMap中名称
+      items:
+      - key: log-script           #ConfigMap中的Key
+        path: path/to/log-script  #指定目录下的一个相对路径path/to/log-script
+      - key: backup-script        #ConfigMap中的Key
+        path: path/to/backup-script  #指定目录下的一个相对路径path/to/backup-script
+  - name: nfs-client-root         #供挂载NFS存储类型
+    nfs:
+      server: 10.42.0.55          #NFS服务器地址
+      path: /opt/public           #showmount -e 看一下路径
+  - name: rbd-pvc                 #挂载PVC磁盘
+    persistentVolumeClaim:
+      claimName: rbd-pvc1         #挂载已经申请的pvc磁盘
+```
+
+### 1.3.4. Service
+部署一个内部虚拟IP，其他deployment可以链接。
+```
+apiVersion: v1
+kind: Service
+matadata:                                #元数据
+  name: string                           #service的名称
+  namespace: string                      #命名空间 
+  labels:                                #自定义标签属性列表
+    - name: string
+  annotations:                           #自定义注解属性列表 
+    - name: string
+spec:                                    #详细描述
+  selector: []                           #label selector配置，将选择具有label标签的Pod作为管理
+                                         #范围
+  type: string                           #service的类型，指定service的访问方式，默认为
+                                         #clusterIp
+  clusterIP: string                      #虚拟服务地址     
+  sessionAffinity: string                #是否支持session
+  ports:                                 #service需要暴露的端口列表
+  - name: string                         #端口名称
+    protocol: string                     #端口协议，支持TCP和UDP，默认TCP
+    port: int                            #服务监听的端口号
+    targetPort: int                      #需要转发到后端Pod的端口号
+    nodePort: int                        #当type = NodePort时，指定映射到物理机的端口号
+  status:                                #当spce.type=LoadBalancer时，设置外部负载均衡器的地址
+    loadBalancer:                        #外部负载均衡器   
+      ingress:                           #外部负载均衡器
+        ip: string                       #外部负载均衡器的Ip地址值
+        hostname: string                 #外部负载均衡器的主机
+```
+
+### 1.3.5. ingress
+你可以给Ingress配置提供外部可访问的URL、负载均衡、SSL、基于名称的虚拟主机等。用户通过POST Ingress资源到API server的方式来请求ingress。 Ingress controller负责实现Ingress，通常使用负载平衡器，它还可以配置边界路由和其他前端，这有助于以HA方式处理流量。
+```
+apiVersion: extensions/v1beta1
+kind: Ingress
+metadata:
+  name: test-ingress
+spec:                                # Ingress spec 中包含配置一个loadbalancer或proxy server
+  rules:                             # 的所有信息。最重要的是，它包含了一个匹配所有入站请求的规
+  - http:                            # 则列表。目前ingress只支持http规则。
+      paths:
+      - path: /testpath              # 每条http规则包含以下信息：一个host配置项（比如
+                                     # for.bar.com，在这个例子中默认是*），path列表（比
+                                     # 如：/testpath），每个path都关联一个backend(比如
+                                     # test:80)。在loadbalancer将流量转发到backend之前，所有的
+                                     # 入站请求都要先匹配host和path。
+       backend:                       
+          serviceName: test          # backend是一个service:port的组合。Ingress的流量被转发到                       
+          servicePort: 80            #  它所匹配的backend
+```
+
+## 1.4. kubernetes其他功能介绍
+configmaps:  为了让应用程序可以方便转移或避免重新编译image，因此会将配置与应用程序解构，以单独的ConfigMap配置.
+
+永久性存储Persistent Volume: Pod 里面指定mountPath和 type.
+
+
+
+## 1.5. kubernetes第三方工具
+Jaeger是一个开源的分布式跟踪Trace系统，可以用来trace每个客户端送出的请求，进而找出执行过程的问题.
+
+Helm是一个可以安装与管理Kubernetes应用程序的工具，我们可以将Helm视为是Kubernetes的package manager.
+
+普罗米修斯（Prometheus）是一个可以提供Kubernetes应用程序测量的开源套件，一方面可以汇整测量信息，也可以提供警告（Alert）通知.
+
+
+
+Deployment通常是首选，因为它定义了ReplicaSet以确保所需数量的Pod始终可用，并指定替换Pod的策略，例如RollingUpdate。
+
+
+
+
