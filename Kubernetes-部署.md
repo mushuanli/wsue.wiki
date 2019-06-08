@@ -603,6 +603,45 @@ EOF
 yum install -y kubelet kubeadm kubectl
 systemctl enable kubelet && systemctl start kubelet
 ```
+如果上不了谷歌，那么根据这个下载image和yum安装 
+```
+# https://blog.csdn.net/jb19900111/article/details/88884848
+[root@k8smaster ~]# cat getk8s_images.sh 
+#!/bin/bash
+images=(
+kube-apiserver:v1.14.0
+kube-controller-manager:v1.14.0
+kube-scheduler:v1.14.0
+kube-proxy:v1.14.0
+pause:3.1
+etcd:3.3.10
+coredns:1.3.1
+kubernetes-dashboard-amd64:v1.10.0
+heapster-amd64:v1.5.4
+heapster-grafana-amd64:v5.0.4
+heapster-influxdb-amd64:v1.5.2
+pause-amd64:3.1
+)
+
+for imageName in ${images[@]} ; do
+    docker pull registry.cn-hangzhou.aliyuncs.com/google_containers/$imageName
+    docker tag registry.cn-hangzhou.aliyuncs.com/google_containers/$imageName k8s.gcr.io/$imageName
+done
+[root@k8smaster ~]# sh -x  getk8s_images.sh
+
+[root@k8smaster ~]# cat /etc/yum.repos.d/kubernetes.repo
+[kubernetes]
+name=Kubernetes
+baseurl=http://mirrors.aliyun.com/kubernetes/yum/repos/kubernetes-el7-x86_64
+enabled=1
+gpgcheck=0
+repo_gpgcheck=0
+gpgkey=http://mirrors.aliyun.com/kubernetes/yum/doc/yum-key.gpg
+        http://mirrors.aliyun.com/kubernetes/yum/doc/rpm-package-key.gpg
+
+[root@k8smaster ~]# yum -y install  kubelet kubeadm kubectl --disableexcludes=kubernetes
+
+```
 
 ## 2.4. 配置主节点(master node)
 确认一下docker 已经使用 systemd:
