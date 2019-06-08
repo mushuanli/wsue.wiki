@@ -8,9 +8,12 @@
 
 另外一种方式就是使用名字空间和资源分组对应用进行隔离，使应用运行在自己的虚拟环境中（但是不会进行整个系统的虚拟）。由于不需要进行操作系统级别的虚拟化，仅进行应用运行环境的隔离，优点是资源占用小，启动快，性能损失少。这个典型的解决方案是docker。
 
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1a.jpg?raw=true)
+
 同时由于docker封装了应用和运行环境, 这个特点很适合把传统应用微服务化。微服务化可以使软件实现弹性扩展、快速迭代，促进DevOps（DevOps 强调的是高效组织团队之间如何通过自动化的工具协作和沟通来完成软件的生命周期管理，从而更快、更频繁地交付更稳定的软件。有工具支持，运维关注代码，开发关注部署，效率和质量都能得到提升。）
 
-![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1a.jpg?raw=true)
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1d.jpg?raw=true)
+
 
 ### 1.1.2 docker 依赖技术
 Docker中的容器化是通过依赖两大技术：
