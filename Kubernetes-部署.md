@@ -1,4 +1,39 @@
 # 1. 介绍
+## 1.1 docker介绍
+### 1.1.1 介绍
+
+软件开发会趋于复杂，带来的最大的麻烦在于环境配置。特别是不同的应用有不同的依赖，当软件升级时，依赖冲突经常变成难以解决的问题。
+
+传统解决环境配置的方法是针对不同应用使用不同虚拟机部署，但是虚拟机耗费资源，而且性能损失不小，同时启动慢。
+
+另外一种方式就是使用名字空间和资源分组对应用进行隔离，使应用运行在自己的虚拟环境中（但是不会进行整个系统的虚拟）。由于不需要进行操作系统级别的虚拟化，仅进行应用运行环境的隔离，优点是资源占用小，启动快，性能损失少。这个典型的解决方案是docker。
+
+同时由于docker封装了应用和运行环境, 这个特点很适合把传统应用微服务化。微服务化可以使软件实现弹性扩展、快速迭代，促进DevOps（DevOps 强调的是高效组织团队之间如何通过自动化的工具协作和沟通来完成软件的生命周期管理，从而更快、更频繁地交付更稳定的软件。有工具支持，运维关注代码，开发关注部署，效率和质量都能得到提升。）
+
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1a.jpg?raw=true)
+
+### 1.1.2 docker 依赖技术
+Docker中的容器化是通过依赖两大技术：
+* 资源隔离（cgroups），内核名称空间（隔离应用程序的操作系统视图，进程树等）
+* 支持联合的文件系统（例如aufs - 将多个目录安装到一个看似于包含它们的组合内容）。
+
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1c.png?raw=true)
+
+### 1.1.3 docker 概念
+docker 有3个核心概念:
+* 镜像(Image): 应用程序映像。
+  Image是一个特殊的文件系统，除了提供容器运行时所需的程序、库、资源、配置等文件外，还包含了一些为运行时准备的一些配置参数（如匿名卷、环境变量、用户等）。镜像不包含任何动态数据，其内容在构建之后也不会被改变。
+
+* 容器(Container)：正在运行的Image。但是运行的Image不会修改Image本身内容，所有对Image的改动在容器停止运行后丢失，为了避免数据丢失可以在运行时mount 本地目录。
+* 仓库(Docker registry): 是存储docker image的仓库。通过仓库可以把本机镜像发布到其他机器。
+
+另外：
+* Dockerfile: 声明了Image 怎样被创建的规则。
+
+下面是他们的关系列表：
+
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1b.png?raw=true)
+
 ## 1.1. kubernetes介绍
 
 
@@ -443,6 +478,287 @@ Helm是一个可以安装与管理Kubernetes应用程序的工具，我们可以
 
 Deployment通常是首选，因为它定义了ReplicaSet以确保所需数量的Pod始终可用，并指定替换Pod的策略，例如RollingUpdate。
 
+## 1.6. kubernetes网络
+kubernetes 支持各种不同的网络插件。
+
+下面是flannel网络的运行模式:
+
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/2a.png?raw=true)
+
+* 数据从源容器中发出后，经由所在主机的docker0虚拟网卡转发到flannel0虚拟网卡，这是个P2P的虚拟网卡，flanneld服务监听在网卡的另外一端。
+* Flannel通过Etcd服务维护了一张节点间的路由表。
+* 源主机的flanneld服务将原本的数据内容UDP封装后根据自己的路由表投递给目的节点的flanneld服务，数据到达以后被解包，然后直接进入目的节点的flannel0虚拟网卡，
+然后被转发到目的主机的docker0虚拟网卡，最后就像本机容器通信一下的有docker0路由到达目标容器。
+
+# 2. Centos7安装
+安装可以分成3个部分：
+
+配置系统参数，例如使用不同的hostname , 禁止swap和 selinux,允许防火墙通过某些端口等等
+在所有节点上安装docker
+在所有节点上安装kubernetes
+配置主节点
+在worker节点上向主节点注册自己。
+下面将分别介绍。
+
+
+
+## 2.1. 配置系统参数
+### 2.1.1. 每个机器使用不同的主机名
+在每台机器上运行:
+
+hostnamectl set-hostname new-hostname
+如果没有自己的 DNS 服务器，那么需要修改所有机器的 /etc/hosts 文件，把kuberntes内所有主机名(master 和 worker node )和ip的对应添加进来, 例如：
+```
+192.168.1.30 k8s-master
+192.168.1.40 worker-node1
+192.168.1.50 worker-node2
+```
+
+### 2.1.2. 关闭selinux
+```
+setenforce 0 #实时动态关闭 selinux
+sed -i 's/SELINUX=enforcing/SELINUX=disabled/' /etc/selinux/config #禁止重启后自动开启
+```
+
+### 2.1.3. 关闭swap
+```
+swapoff -a #实时动态关闭交换分区
+sed -i '/ swap / s/^/#/' /etc/fstab #禁止重启后自动开启
+```
+
+### 2.1.4. 配置网络防火墙
+简单一些的办法是直接禁止:
+```
+systemctl disable firewalld && systemctl stop firewalld
+```
+
+复杂点是开放 kubernetes 需要的端口，下面是master node：
+```
+firewall-cmd --permanent --add-port=6443/tcp
+firewall-cmd --permanent --add-port=2379-2380/tcp
+firewall-cmd --permanent --add-port=10250/tcp
+firewall-cmd --permanent --add-port=10251/tcp
+firewall-cmd --permanent --add-port=10252/tcp
+firewall-cmd --permanent --add-port=10255/tcp
+firewall-cmd --reload
+```
+
+worker node:
+```
+firewall-cmd --permanent --add-port=10250/tcp
+firewall-cmd --permanent --add-port=10255/tcp
+firewall-cmd --permanent --add-port=30000-32767/tcp
+firewall-cmd --permanent --add-port=6783/tcp
+firewall-cmd  --reload
+```
+
+### 2.1.5. 配置网络参数
+```
+cat <<EOF > /etc/sysctl.d/k8s.conf
+net.bridge.bridge-nf-call-ip6tables = 1
+net.bridge.bridge-nf-call-iptables = 1
+net.ipv4.ip_forward = 1
+vm.swappiness=0
+EOF
+ 
+modprobe br_netfilter  #执行该命令 如果不执行就会在应用k8s.conf时出现加载错误
+sysctl -p /etc/sysctl.d/k8s.conf #应用配置文件
+```
+
+
+
+
+
+2.2. 安装docker
+kuberntes 使用docker作为pod 的运行基础。 CentOS7.6 自带的 docker 是支持kubernetes的。通过下面命令安装。
+```
+sudo yum install -y docker
+sudo systemctl enable docker && sudo systemctl start docker
+```
+
+如果需要也可以使用最新的 docker-ce:
+```
+```
+
+
+ 
+
+
+2.3. 安装kubernetes
+
+```
+cat <<EOF > /etc/yum.repos.d/kubernetes.repo
+[kubernetes]
+name=Kubernetes
+baseurl=https://packages.cloud.google.com/yum/repos/kubernetes-el7-x86_64
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=https://packages.cloud.google.com/yum/doc/yum-key.gpg
+        https://packages.cloud.google.com/yum/doc/rpm-package-key.gpg
+EOF
+yum install -y kubelet kubeadm kubectl
+systemctl enable kubelet && systemctl start kubelet
+```
+
+## 2.4. 配置主节点(master node)
+确认一下docker 已经使用 systemd:
+```
+docker info | grep -i cgroup
+```
+会显示 "Cgroup Driver: systemd", 如果不是那需要修改 
+
+
+
+在master节点上运行:
+```
+kubeadm init --apiserver-advertise-address=192.168.1.30 --pod-network-cidr=10.244.0.0/16
+```
+
+其中:
+
+--apiserver-advertise-address 指定master 节点的ip地址。如果 master 节点只有一个ip， 可以忽略这个参数。
+
+--pod-network-cidr=10.244.0.0/16  指定pod网络地址范围, 10.244.0.0/16 是 flannel 网络的IP地址范围，如果想使用其他网络类型，那么根据它的介绍设置参数。
+
+
+
+命令执行后会有提示，根据提示执行：
+```
+mkdir -p $HOME/.kube
+sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+sudo chown $(id -u):$(id -g) $HOME/.kube/config
+```
+
+还有安装网络的提示：
+```
+kubectl apply -f https://raw.githubusercontent.com/coreos/flannel/a70459be0084506e4ec919aa1c114638878db11b/Documentation/kube-flannel.yml
+```
+
+
+OK, 现在 master 安装好了。
+
+上面命令还有一个重要提示，就是worker node注册命令, 把这个命令保存下来备用:
+```
+sudo kubeadm join 192.168.0.120:6443 --token khm95w.mo0wwenu2o9hglls \
+    --discovery-token-ca-cert-hash sha256:aeb0ca593b63c8d674719858fd2397825825cebc552e3c165f00edb9671d6e32
+```
+
+可以选装 dashboard, master 上执行下面安装:
+```
+#kubectl apply -f https://raw.githubusercontent.com/kubernetes/dashboard/v1.10.1/src/deploy/recommended/kubernetes-dashboard.yaml
+kubectl apply -f  https://raw.githubusercontent.com/coreos/flannel/master/Documentation/kube-flannel.yml
+```
+
+
+
+## 2.5. 工作节点(worker node)注册
+在worker node 执行上面"kubeadm init "产生的注册命令，就可以成功添加worker node到  master node:
+```
+sudo kubeadm join 192.168.0.120:6443 --token khm95w.mo0wwenu2o9hglls \
+    --discovery-token-ca-cert-hash sha256:aeb0ca593b63c8d674719858fd2397825825cebc552e3c165f00edb9671d6e32
+```
+
+## 2.6. 验证和调试
+所有的kubernetes 状态和配置都可以通过 kubectl获取，但是这个命令仅能在master node上执行。 
+
+### 2.6.1. 查看状态
+下面查看状态：
+```
+kubectl get nodes
+kubectl get pods --all-namespaces
+```
+
+### 2.6.2. 创建一个pod和服务
+创建pod 和服务有两种方法：
+
+直接kubectl 命令行创建
+在yaml 里面定义，然后调用 kubectl apply -f 创建
+下面是命令行创建方法:
+```
+[root@k8smaster ~]# kubectl create deployment nginx --image=nginx
+deployment.apps/nginx created
+[root@k8smaster ~]# kubectl describe deployment nginx
+Name:                   nginx
+Namespace:              default
+CreationTimestamp:      Fri, 07 Jun 2019 23:24:06 -0400
+Labels:                 app=nginx
+Annotations:            deployment.kubernetes.io/revision: 1
+Selector:               app=nginx
+Replicas:               1 desired | 1 updated | 1 total | 0 available | 1 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  25% max unavailable, 25% max surge
+Pod Template:
+  Labels:  app=nginx
+  Containers:
+   nginx:
+    Image:        nginx
+    Port:         <none>
+    Host Port:    <none>
+    Environment:  <none>
+    Mounts:       <none>
+  Volumes:        <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Available      False   MinimumReplicasUnavailable
+  Progressing    True    ReplicaSetUpdated
+OldReplicaSets:  <none>
+NewReplicaSet:   nginx-65f88748fd (1/1 replicas created)
+Events:
+  Type    Reason             Age   From                   Message
+  ----    ------             ----  ----                   -------
+  Normal  ScalingReplicaSet  10s   deployment-controller  Scaled up replica set nginx-65f88748fd to 1
+[root@k8smaster ~]# kubectl create service nodeport nginx --tcp=80:80
+service/nginx created
+[root@k8smaster ~]# kubectl get pods
+NAME                     READY   STATUS    RESTARTS   AGE
+nginx-65f88748fd-kjjdk   1/1     Running   0          44s
+[root@k8smaster ~]# kubectl get svc
+NAME         TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)        AGE
+kubernetes   ClusterIP   10.96.0.1        <none>        443/TCP        39h
+nginx        NodePort    10.109.182.154   <none>        80:32303/TCP   13s
+```
+
+访问新建的service:
+```
+[root@k8smaster ~]# kubectl get svc
+NAME         TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)        AGE
+kubernetes   ClusterIP   10.96.0.1        <none>        443/TCP        39h
+nginx        NodePort    10.109.182.154   <none>        80:32303/TCP   13s
+[root@k8smaster ~]# kubectl get nodes
+NAME        STATUS   ROLES    AGE   VERSION
+k8smaster   Ready    master   39h   v1.14.2
+k8snode1    Ready    <none>   39h   v1.14.2
+[root@k8smaster ~]# curl k8snode1:32303
+<!DOCTYPE html>
+<html>
+<head>
+<title>Welcome to nginx!</title>
+<style>
+    body {
+        width: 35em;
+        margin: 0 auto;
+        font-family: Tahoma, Verdana, Arial, sans-serif;
+    }
+</style>
+</head>
+<body>
+<h1>Welcome to nginx!</h1>
+<p>If you see this page, the nginx web server is successfully installed and
+working. Further configuration is required.</p>
+ 
+<p>For online documentation and support please refer to
+<a href="http://nginx.org/">nginx.org</a>.<br/>
+Commercial support is available at
+<a href="http://nginx.com/">nginx.com</a>.</p>
+ 
+<p><em>Thank you for using nginx.</em></p>
+</body>
+</html>
+```
+还可以访问 master node/ 或是 svr 运行的 worker node 的 svr 开放端口:
 
 
 
