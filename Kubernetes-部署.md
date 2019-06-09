@@ -760,6 +760,9 @@ Kubernetes中的网络要解决的核心问题就是每台主机的IP地址网�
 * cilium
 * canal
 
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1c4.png?raw=true)
+
+
 ### 1.7.1. flannel网络
 Flannel是作为一个二进制文件的方式部署在每个node上，主要实现两个功能：
 
