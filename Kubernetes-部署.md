@@ -375,13 +375,13 @@ Service作为中介层，避免使用者和Pod进行直接联机，除了让我�
 
 关于Service相关IP：
 
-    Pod IP：每个pod 都有独立的虚拟IP
+*     Pod IP：每个pod 都有独立的虚拟IP, 通过网络插件创建IP（如flannel），使跨主机的Pod可以互通
 
-    Cluster IP：是Service的内部IP，可以看成一个域名解析，解析最后发给哪个POD，可以用做内部POD访问服务。
+*     Cluster IP：是Service的内部IP，可以看成一个域名解析，解析最后发给哪个POD，可以用做内部POD访问服务。通过iptables规则访问服务。
 
-    External IP: 是Service的外部IP，对外提供给Client。
+*     External IP: 是Service的外部IP，对外提供给Client访问。
 
-Pod IP 和 Cluster IP 都是kubernetes内部ip，通过 iptables 实现路由。
+Pod IP 和 Cluster IP 都是kubernetes内部ip。
 
 
 ### 1.3.6. Label
@@ -742,9 +742,30 @@ Helm是一个可以安装与管理Kubernetes应用程序的工具，我们可以
 Deployment通常是首选，因为它定义了ReplicaSet以确保所需数量的Pod始终可用，并指定替换Pod的策略，例如RollingUpdate。
 
 ## 1.7. kubernetes网络
-kubernetes 支持各种不同的网络插件。
+Kubernetes本身并不提供网络功能，只是把网络接口开放出来，通过插件的形式实现。
+Kubernetes中的网络要解决的核心问题就是每台主机的IP地址网段划分，以及单个容器的IP地址分配。概括为：
+
+* 保证每个Pod拥有一个集群内唯一的IP地址
+* 保证不同节点的IP地址划分不会重复
+* 保证跨节点的Pod可以互相通信
+* 保证不同节点的Pod可以与跨节点的主机互相通信
+
+为了解决该问题，出现了一系列开源的Kubernetes中的网络插件与方案，如：
+
+* flannel
+* calico
+* contiv
+* weave net
+* kube-router
+* cilium
+* canal
 
 ### 1.7.1. flannel网络
+Flannel是作为一个二进制文件的方式部署在每个node上，主要实现两个功能：
+
+* 为每个node分配subnet，容器将自动从该子网中获取IP地址
+* 当有node加入到网络中时，为每个node增加路由配置
+
 下面是flannel网络的运行模式:
 
 ![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/2a.png?raw=true)
@@ -764,6 +785,21 @@ Flannel之间的底层通信协议的可选余地有很多，比如UDP、VXlan�
 * 1. 基于 UDP 的 flannel 网络模型具有简单易用，不依赖底层网络的特点
 * 2. 性能和时延问题。
 Flannel实现了对Kubernetes网络的支持，但是它引入了多个网络组件，在网络通信时需要转到flannel0网络接口，再转到用户态的flanneld程序，到对端后还需要走这个过程的反过程，所以也会引入一些网络的时延损耗。另外Flannel默认的底层通信协议是UDP。UDP本身是非可靠协议，虽然两端的TCP实现了可靠传输，但在大流量、高并发应用场景下还需要反复调试，确保不会出现传输质量的问题。特别是对网络依赖重的应用，需要评估对业务的影响。
+
+### 1.7.2. Calico
+Calico创建和管理一个扁平的三层网络（不需要overlay），每个容器会分配一个可路由的IP。由于通信时不需要解包和封包，网络性能损耗小，易于排查，且易于水平扩展。
+
+小规模部署时可以通过BGP client直接互联，大规模下可通过指定的BGP Route Reflector来完成，这样保证所有的数据流量都是通过IP路由的方式完成互联的。
+
+Calico基于iptables还提供了丰富而灵活的网络Policy，保证通过各个节点上的ACL来提供Workload的多租户隔离、安全组以及其他可达性限制等功能。
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1c2.png?raw=true)
+
+Calico主要由Felix、etcd、BGP client、BGP Route Reflector组成。
+
+* Etcd：负责存储网络信息
+* BGP client：负责将Felix配置的路由信息分发到其他节点
+* Felix：Calico Agent，每个节点都需要运行，主要负责配置路由、配置ACLs、报告状态
+* BGP Route Reflector：大规模部署时需要用到，作为BGP client的中心连接点，可以避免每个节点互联
 
 
 ## 1.8. 云上的kubernetes
