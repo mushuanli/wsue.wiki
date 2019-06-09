@@ -28,7 +28,9 @@ docker 有3个核心概念:
   Image是一个特殊的文件系统，除了提供容器运行时所需的程序、库、资源、配置等文件外，还包含了一些为运行时准备的一些配置参数（如匿名卷、环境变量、用户等）。镜像不包含任何动态数据，其内容在构建之后也不会被改变。
 
 * 容器(Container)：正在运行的Image。但是运行的Image不会修改Image本身内容，所有对Image的改动在容器停止运行后丢失，为了避免数据丢失可以在运行时mount 本地目录。
-* 仓库(Docker registry): 是存储docker image的仓库。通过仓库可以把本机镜像发布到其他机器。
+
+* 仓库(Docker registry): Docker 仓库是集中存放镜像文件的场所。镜像构建完成后，可以很容易的在当前宿主上运行。
+但是， 如果需要在其他服务器上使用这个镜像，我们就需要一个集中的存储、分发镜像的服务，Docker Registry（仓库注册服务器）就是这样的服务。
 
 另外：
 * Dockerfile: 声明了Image 怎样被创建的规则。
@@ -36,6 +38,17 @@ docker 有3个核心概念:
 下面是他们的关系列表：
 
 ![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1b.png?raw=true)
+
+容器和映像的文件系统关系如下：
+容器在映像上面增加了一个可写层，但是每一次容器退出，这个可写层的内容就丢失，所以容器每一次运行文件系统都是相同的：
+
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1a2.png?raw=true)
+
+### 1.1.4 一个例子:
+
+### 1.1.4 一个例子:
+### 1.1.4 :
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1a1.png?raw=true)
 
 ## 1.1. kubernetes介绍
 
