@@ -404,8 +404,9 @@ PV和PVC使得Kubernetes集群具备了存储的逻辑抽象能力，使得在�
 PV和Node是资源的提供者，根据集群的基础设施变化而变化，由Kubernetes集群管理员配置；
 而PVC和Pod是资源的使用者，根据业务服务的需求变化而变化，有Kubernetes集群的使用者即服务的管理员来配置。
 
-## 1.4. kubernetes的YAML文件
-kubernetes使用YAML写配置信息， YAML语法规则：
+## 1.4. 使用yaml描述对象
+### 1.4.1 YAML语法
+kubernetes使用YAML写对象信息， YAML语法规则：
 
 * 大小写敏感
 * 使用缩进表示层级关系
@@ -413,6 +414,7 @@ kubernetes使用YAML写配置信息， YAML语法规则：
 * 缩进的空格数目不重要，只要相同层级的元素左侧对齐即可
 * ”#” 表示注释，从这个字符一直到行尾，都会被解析器忽略
 
+### 1.4.2 Pod, Service和Deployment
 
 Kubernetes有三个你应该知道的对象类型：
 
@@ -437,7 +439,31 @@ Deployment：
 尽量避免使用Pod并实施Deployments来管理容器作为类型的对象
 Pod在节点故障或pod终止时不会被重新安排（或自我修复）。
 
-###  1.4.1. K8S关于yaml几种类型
+###  1.4.3. 使用yaml描述对象
+
+在 Kubernetes 系统中，Kubernetes 对象 是持久化的实体。Kubernetes 使用这些实体去表示整个集群的状态。特别地，它们描述了如下信息：
+
+* 哪些容器化应用在运行（以及在哪个 Node 上）
+* 可以被应用使用的资源
+* 关于应用运行时表现的策略，比如重启策略、升级策略，以及容错策略
+
+可以简单的分类为以下几种资源对象：
+
+| 类别     | 名称                                                                                                                                                                                      |
+|----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 资源对象 | Pod、ReplicaSet、ReplicationController、Deployment、StatefulSet、DaemonSet、 Job、CronJob、 HorizontalPodAutoscaling、Node、Namespace、Service、 Ingress、Label、CustomResourceDefinition |
+| 存储对象 | Volume、PersistentVolume、Secret、ConfigMap                                                                                                                                               |
+| 策略对象 | SecurityContext、ResourceQuota、LimitRange                                                                                                                                                |
+| 身份对象 | ServiceAccount、Role、ClusterRole                                                                                                                                                         |
+
+大多数情况下，需要在 .yaml 文件中为 kubectl 提供对象信息。
+
+在想要创建的 Kubernetes 对象对应的 .yaml 文件中，需要配置如下的字段：
+
+* apiVersion - 创建该对象所使用的 Kubernetes API 的版本
+* kind - 想要创建的对象的类型
+* metadata - 帮助识别对象唯一性的数据，包括一个 name 字符串、UID 和可选的 namespace
+
 这里有更多例子：
 
 https://cheatsheet.dennyzhang.com/kubernetes-yaml-templates
