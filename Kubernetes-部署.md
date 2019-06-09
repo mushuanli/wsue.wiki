@@ -88,11 +88,49 @@ bash/now 4.4.18-2ubuntu1 amd64 [installed,local]
 ......
 ```
 
-另外启动一个终端，使用docker ps 可以看到容器已经运行:
+另外启动一个终端，使用docker ps 可以看到容器已经运行, ifconfig 看到docker0网桥，和 veth 开始的表示给容器使用的网卡, docker inspect 查看容器信息:
 ```
 [root@localhost ~]# docker ps
 CONTAINER ID        IMAGE               COMMAND             CREATED             STATUS              PORTS               NAMES
 b6f0b23e4077        ubuntu              "/bin/bash"         14 seconds ago      Up 13 seconds                           elated_minsky
+[root@localhost ~]# ifconfig
+docker0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
+        inet 192.168.248.1  netmask 255.255.248.0  broadcast 0.0.0.0
+        ether 02:42:6d:d7:a8:44  txqueuelen 0  (Ethernet)
+        RX packets 54  bytes 3544 (3.4 KiB)
+        RX errors 0  dropped 0  overruns 0  frame 0
+        TX packets 0  bytes 0 (0.0 B)
+        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0
+
+eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
+        inet 10.206.138.103  netmask 255.255.252.0  broadcast 10.206.139.255
+        ether 00:0c:29:10:f5:82  txqueuelen 1000  (Ethernet)
+        RX packets 1313112  bytes 831831412 (793.2 MiB)
+        RX errors 0  dropped 40  overruns 0  frame 0
+        TX packets 436949  bytes 643904800 (614.0 MiB)
+        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0
+
+lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
+        inet 127.0.0.1  netmask 255.0.0.0
+        loop  txqueuelen 1000  (Local Loopback)
+        RX packets 0  bytes 0 (0.0 B)
+        RX errors 0  dropped 0  overruns 0  frame 0
+        TX packets 0  bytes 0 (0.0 B)
+        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0
+
+veth9620c4e: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
+        ether 86:46:62:9e:64:be  txqueuelen 0  (Ethernet)
+        RX packets 13  bytes 1006 (1006.0 B)
+        RX errors 0  dropped 0  overruns 0  frame 0
+        TX packets 2  bytes 140 (140.0 B)
+        TX errors 0  dropped 0 overruns 0  carrier 0  collisions 0
+[root@localhost ~]# docker inspect b6f0b23e4077
+[
+    {
+        "Id": "c6041b62d5426c4467687918ea5e741bd4cfb215dced172d750ff4b9b4520404",
+        "Created": "2019-06-09T03:35:06.651278353Z",
+        "Path": "/bin/bash",
+   ......
 ```
 
 docker run -it --rm -v /home/:/builddir ubuntu /bin/bash 意义：
@@ -111,6 +149,75 @@ docker run -it --rm -v /home/:/builddir ubuntu /bin/bash 意义：
 ### 1.1.5 第二个例子: 启动nginx 服务
 上面的例子体验了容器访问本地目录功能
 这个例子体验容器当成服务器运行功能。
+
+```
+[root@localhost ~]# docker pull nginx
+Using default tag: latest
+Trying to pull repository docker.io/library/nginx ...
+latest: Pulling from docker.io/library/nginx
+743f2d6c1f65: Pull complete
+d6c2f01b1dae: Pull complete
+d4da6ff1b555: Pull complete
+Digest: sha256:12db363acf5b2d2f9f5fed240e228a04692bdac68402430fbd2f720c3a967d01
+Status: Downloaded newer image for docker.io/nginx:latest
+[root@localhost ~]# docker images
+REPOSITORY                TAG                 IMAGE ID            CREATED             SIZE
+docker.io/nginx           latest              62c261073ecf        4 days ago          109 MB
+docker.io/ubuntu          latest              7698f282e524        3 weeks ago         69.9 MB
+```
+可见nginx 才109MB
+
+下面是运行，这次是后台运行，所以原来的 -it 不用（交互和控制台），取代成 -d （守护模式）
+同时加了 -p 8081:80 表示把本地的8081 tcp端口映射到 容器内的 80 端口
+最后使用 curl 访问了一下，发现访问成功。
+
+```
+[root@localhost ~]# docker run --name runoob-nginx-test -p 8081:80 -d nginx
+384f1d5ad031306237e338f6e0e7e711f539dd12f48c9d136dfe760dc62ba721
+[root@localhost ~]# docker ps
+CONTAINER ID        IMAGE               COMMAND                  CREATED             STATUS              PORTS                  NAMES
+384f1d5ad031        nginx               "nginx -g 'daemon ..."   7 seconds ago       Up 5 seconds        0.0.0.0:8081->80/tcp   runoob-nginx-test
+[root@localhost ~]# cu
+curl  cut
+[root@localhost ~]# curl localhost:8081
+<!DOCTYPE html>
+<html>
+<head>
+<title>Welcome to nginx!</title>
+<style>
+    body {
+        width: 35em;
+        margin: 0 auto;
+        font-family: Tahoma, Verdana, Arial, sans-serif;
+    }
+</style>
+</head>
+<body>
+<h1>Welcome to nginx!</h1>
+<p>If you see this page, the nginx web server is successfully installed and
+working. Further configuration is required.</p>
+
+<p>For online documentation and support please refer to
+<a href="http://nginx.org/">nginx.org</a>.<br/>
+Commercial support is available at
+<a href="http://nginx.com/">nginx.com</a>.</p>
+
+<p><em>Thank you for using nginx.</em></p>
+</body>
+</html>
+
+```
+
+运行完后使用 docker kill 停止容器。
+```
+[root@localhost ~]# docker ps
+CONTAINER ID        IMAGE               COMMAND                  CREATED             STATUS              PORTS                  NAMES
+384f1d5ad031        nginx               "nginx -g 'daemon ..."   3 minutes ago       Up 3 minutes        0.0.0.0:8081->80/tcp   runoob-nginx-test
+[root@localhost ~]# docker kill 384f1d5ad031
+384f1d5ad031
+[root@localhost ~]# docker ps
+CONTAINER ID        IMAGE               COMMAND             CREATED             STATUS              PORTS               NAMES
+```
 
 ### 1.1.6 docker 命令介绍
 ![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1a1.png?raw=true)
