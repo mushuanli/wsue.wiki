@@ -340,6 +340,7 @@ Pod可以直接透过该IP和其他Pod进行联系，但一般而言我们会透
 
 ### 1.3.4. Replication Controller/RS/Deployment
 **副本控制器（Replication Controller，RC）**
+
 用来管理Pod的副本，保证集群中存在指定数量的Pod副本。
 
 集群中副本的数量大于指定数量，则会停止指定数量之外的多余容器数量，反之，则会启动少于指定数量个数的容器，保证数量不变。
@@ -347,12 +348,15 @@ Pod可以直接透过该IP和其他Pod进行联系，但一般而言我们会透
 Replication Controller是实现弹性伸缩、动态扩容和滚动升级的核心。
 
 **副本集（Replica Set，RS）**
+
 RS是新一代RC，提供同样的高可用能力，区别主要在于RS后来居上，能支持更多种类的匹配模式。副本集对象一般不单独使用，而是作为Deployment的理想状态参数使用。
 
-** 部署（Deployment）**
+**部署（Deployment)**
+
 部署表示用户对Kubernetes集群的一次更新操作。部署是一个比RS应用模式更广的API对象，可以是创建一个新的服务，更新一个新的服务，也可以是滚动升级一个服务。滚动升级一个服务，实际是创建一个新的RS，然后逐渐将新RS中副本数增加到理想状态，将旧RS中的副本数减小到0的复合操作；这样一个复合操作用一个RS是不太好描述的，所以用一个更通用的Deployment来描述。以Kubernetes的发展方向，未来对所有长期伺服型的的业务的管理，都会通过Deployment来管理。
 
 **有状态服务集（StatefulSet）**
+
 * RC和RS主要是控制提供无状态服务的，其所控制的Pod的名字是随机设置的，一个Pod出故障了就被丢弃掉，在另一个地方重启一个新的Pod，名字变了。名字和启动在哪儿都不重要，重要的只是Pod总数；
 * 而StatefulSet是用来控制有状态服务，StatefulSet中的每个Pod的名字都是事先确定的，不能更改。
 
@@ -386,6 +390,19 @@ Kubernetes中的任意API对象都是通过Label进行标识，Label的实质是
 Label可以附加在各种资源对象上，如Node、Pod、Service、RC等，一个资源对象可以定义任意数量的Label，同一个Label也可以被添加到任意数量的资源对象上去。
 
 Label是Replication Controller和Service运行的基础，二者通过Label来进行关联Node上运行的Pod。
+
+### 1.3.7. 存储卷（Volume）
+Kubernetes集群中的存储卷跟Docker的存储卷有些类似，只不过Docker的存储卷作用范围为一个容器，而Kubernetes的存储卷的生命周期和作用范围是一个Pod。每个Pod中声明的存储卷由Pod中的所有容器共享。
+
+Kubernetes支持非常多的存储卷类型，特别的，支持多种公有云平台的存储，包括AWS，Google和Azure云；
+支持多种分布式存储包括GlusterFS和Ceph；也支持较容易使用的主机本地目录emptyDir, hostPath和NFS。
+Kubernetes还支持使用Persistent Volume Claim即PVC这种逻辑存储，使用这种存储，使得存储的使用者可以忽略后台的实际存储技术（例如AWS，Google或GlusterFS和Ceph），而将有关存储实际技术的配置交给存储管理员通过Persistent Volume来配置。
+
+**持久存储卷（Persistent Volume，PV）和持久存储卷声明（Persistent Volume Claim，PVC**
+PV和PVC使得Kubernetes集群具备了存储的逻辑抽象能力，使得在配置Pod的逻辑里可以忽略对实际后台存储技术的配置，而把这项配置的工作交给PV的配置者，即集群的管理者。
+存储的PV和PVC的这种关系，跟计算的Node和Pod的关系是非常类似的；
+PV和Node是资源的提供者，根据集群的基础设施变化而变化，由Kubernetes集群管理员配置；
+而PVC和Pod是资源的使用者，根据业务服务的需求变化而变化，有Kubernetes集群的使用者即服务的管理员来配置。
 
 ## 1.4. kubernetes的YAML文件
 kubernetes使用YAML写配置信息， YAML语法规则：
