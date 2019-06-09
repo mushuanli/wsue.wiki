@@ -338,12 +338,27 @@ Pod可以直接透过该IP和其他Pod进行联系，但一般而言我们会透
 
 ![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/7.png?raw=true)
 
-### 1.3.4. Replication Controller
+### 1.3.4. Replication Controller/RS/Deployment
+**副本控制器（Replication Controller，RC）**
 用来管理Pod的副本，保证集群中存在指定数量的Pod副本。
 
 集群中副本的数量大于指定数量，则会停止指定数量之外的多余容器数量，反之，则会启动少于指定数量个数的容器，保证数量不变。
 
 Replication Controller是实现弹性伸缩、动态扩容和滚动升级的核心。
+
+**副本集（Replica Set，RS）**
+RS是新一代RC，提供同样的高可用能力，区别主要在于RS后来居上，能支持更多种类的匹配模式。副本集对象一般不单独使用，而是作为Deployment的理想状态参数使用。
+
+** 部署（Deployment）**
+部署表示用户对Kubernetes集群的一次更新操作。部署是一个比RS应用模式更广的API对象，可以是创建一个新的服务，更新一个新的服务，也可以是滚动升级一个服务。滚动升级一个服务，实际是创建一个新的RS，然后逐渐将新RS中副本数增加到理想状态，将旧RS中的副本数减小到0的复合操作；这样一个复合操作用一个RS是不太好描述的，所以用一个更通用的Deployment来描述。以Kubernetes的发展方向，未来对所有长期伺服型的的业务的管理，都会通过Deployment来管理。
+
+**有状态服务集（StatefulSet）**
+* RC和RS主要是控制提供无状态服务的，其所控制的Pod的名字是随机设置的，一个Pod出故障了就被丢弃掉，在另一个地方重启一个新的Pod，名字变了。名字和启动在哪儿都不重要，重要的只是Pod总数；
+* 而StatefulSet是用来控制有状态服务，StatefulSet中的每个Pod的名字都是事先确定的，不能更改。
+
+* 对于RC和RS中的Pod，一般不挂载存储或者挂载共享存储，保存的是所有Pod共享的状态，Pod像牲畜一样没有分别（这似乎也确实意味着失去了人性特征）；
+* 对于StatefulSet中的Pod，每个Pod挂载自己独立的存储，如果一个Pod出现故障，从其他节点启动一个同样名字的Pod，要挂载上原来Pod的存储继续以它的状态提供服务。
+
 
 ### 1.3.5. service
 Kubernetes Service是个抽象化的概念，主要定义了逻辑上的一群Pod（带着相同标签、做类似事情的一群Pod）以及如何存取他们的规则。
@@ -363,6 +378,7 @@ Service作为中介层，避免使用者和Pod进行直接联机，除了让我�
     External IP: 是Service的外部IP，对外提供给Client。
 
 Pod IP 和 Cluster IP 都是kubernetes内部ip，通过 iptables 实现路由。
+
 
 ### 1.3.6. Label
 Kubernetes中的任意API对象都是通过Label进行标识，Label的实质是一系列的Key/Value键值对，其中key于value由用户自己指定。
