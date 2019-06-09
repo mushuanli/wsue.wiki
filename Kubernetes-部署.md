@@ -262,7 +262,7 @@ docker build -f /path/to/a/Dockerfile .
 
 构建好后 docker images 可以看到新建的镜像.
 
-## 1.1. kubernetes介绍
+## 1.2. kubernetes介绍
 
 Kubernetes(k8s)是Google开源的容器集群管理系统（谷歌内部:Borg）, 在Docker技术的基础上，为容器化的应用提供部署运行、资源调度、服务发现和动态伸缩等一系列完整功能，提高了大规模容器集群管理的便捷性。下面是他的主要功能：
 
@@ -296,8 +296,8 @@ kubernetes架构，如下图，由一个master和多个worker(也叫Node/Slave)�
 
 ![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/3.png?raw=true)
 
-## 1.2. kubernetes关键概念
-### 1.2.1. Master
+## 1.3. kubernetes关键概念
+### 1.3.1. Master
 k8s集群的管理节点，负责管理集群，提供集群的资源数据访问入口。
 ![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/4.png?raw=true)
 
@@ -309,7 +309,7 @@ Kubernetes Controller Manager是Kubernetes所有资源对象的自动化控制�
 
 Kubernetes Schedule是负责资源调度（Pod调度）的进程。
 
-### 1.2.2. Node（Worker）
+### 1.3.2. Node（Worker）
 ![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/5.png?raw=true)
 
 Node是Kubernetes集群操作的单元，用来承载被分配Pod的运行，是Pod运行的宿主机。关联Master管理节点，拥有名称和IP、系统资源信息。
@@ -320,7 +320,7 @@ kubelet：负责对Pod对于的容器的创建、启停等任务
 kube-proxy：实现Kubernetes Service的通信与负载均衡机制的重要组件
 Docker Engine（Docker）：Docker引擎，负责本机容器的创建和管理工作。
 
-### 1.2.3. POD
+### 1.3.3. POD
 在Kubernetes中最小的部署单位。
 
 ![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/6.png?raw=true)
@@ -336,14 +336,14 @@ Pod可以直接透过该IP和其他Pod进行联系，但一般而言我们会透
 
 ![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/7.png?raw=true)
 
-### 1.2.4. Replication Controller
+### 1.3.4. Replication Controller
 用来管理Pod的副本，保证集群中存在指定数量的Pod副本。
 
 集群中副本的数量大于指定数量，则会停止指定数量之外的多余容器数量，反之，则会启动少于指定数量个数的容器，保证数量不变。
 
 Replication Controller是实现弹性伸缩、动态扩容和滚动升级的核心。
 
-### 1.2.5. service
+### 1.3.5. service
 Kubernetes Service是个抽象化的概念，主要定义了逻辑上的一群Pod（带着相同标签、做类似事情的一群Pod）以及如何存取他们的规则。
 
 Service作为中介层，避免使用者和Pod进行直接联机，除了让我们服务维持一定弹性能够选择不同的Pod来处理请求外，某种程度上亦避免裸露无谓的Port而导致信息安全问题。
@@ -362,14 +362,14 @@ Service作为中介层，避免使用者和Pod进行直接联机，除了让我�
 
 Pod IP 和 Cluster IP 都是kubernetes内部ip，通过 iptables 实现路由。
 
-### 1.2.6. Label
+### 1.3.6. Label
 Kubernetes中的任意API对象都是通过Label进行标识，Label的实质是一系列的Key/Value键值对，其中key于value由用户自己指定。
 
 Label可以附加在各种资源对象上，如Node、Pod、Service、RC等，一个资源对象可以定义任意数量的Label，同一个Label也可以被添加到任意数量的资源对象上去。
 
 Label是Replication Controller和Service运行的基础，二者通过Label来进行关联Node上运行的Pod。
 
-## 1.3. kubernetes的YAML文件
+## 1.4. kubernetes的YAML文件
 kubernetes使用YAML写配置信息， YAML语法规则：
 
 * 大小写敏感
@@ -401,7 +401,7 @@ Deployment：
 
 尽量避免使用Pod并实施Deployments来管理容器作为类型的对象Pod在节点故障或pod终止时不会被重新安排（或自我修复）。
 
-###  1.3.1. K8S关于yaml几种类型
+###  1.4.1. K8S关于yaml几种类型
 这里有更多例子：
 
 https://cheatsheet.dennyzhang.com/kubernetes-yaml-templates
@@ -449,7 +449,7 @@ name: mysql-production #为service名称
 ```
 
 
-###  1.3.2. pod配置例子
+###  1.4.2. pod配置例子
 
 ```
 apiVersion: v1             #指定api版本，此值必须在kubectl apiversion中 
@@ -526,7 +526,7 @@ spec:#specification of the resource content 指定该资源的内容
       path: /opt           #挂载设备类型为hostPath，路径为宿主机下的/opt,这里设备类型支持很多种 
 ```
 
-### 1.3.3. deployment
+### 1.4.3. deployment
 部署一个Pod，内部只能链接service，无法互相链接.
 
 ```
@@ -634,7 +634,7 @@ spec:
       claimName: rbd-pvc1         #挂载已经申请的pvc磁盘
 ```
 
-### 1.3.4. Service
+### 1.4.4. Service
 部署一个内部虚拟IP，其他deployment可以链接。
 ```
 apiVersion: v1
@@ -666,7 +666,7 @@ spec:                                    #详细描述
         hostname: string                 #外部负载均衡器的主机
 ```
 
-### 1.3.5. ingress
+### 1.4.5. ingress
 你可以给Ingress配置提供外部可访问的URL、负载均衡、SSL、基于名称的虚拟主机等。用户通过POST Ingress资源到API server的方式来请求ingress。 Ingress controller负责实现Ingress，通常使用负载平衡器，它还可以配置边界路由和其他前端，这有助于以HA方式处理流量。
 ```
 apiVersion: extensions/v1beta1
@@ -687,14 +687,14 @@ spec:                                # Ingress spec 中包含配置一个loadbal
           servicePort: 80            #  它所匹配的backend
 ```
 
-## 1.4. kubernetes其他功能介绍
+## 1.5. kubernetes其他功能介绍
 configmaps:  为了让应用程序可以方便转移或避免重新编译image，因此会将配置与应用程序解构，以单独的ConfigMap配置.
 
 永久性存储Persistent Volume: Pod 里面指定mountPath和 type.
 
 
 
-## 1.5. kubernetes第三方工具
+## 1.6. kubernetes第三方工具
 Jaeger是一个开源的分布式跟踪Trace系统，可以用来trace每个客户端送出的请求，进而找出执行过程的问题.
 
 Helm是一个可以安装与管理Kubernetes应用程序的工具，我们可以将Helm视为是Kubernetes的package manager.
@@ -705,7 +705,7 @@ Helm是一个可以安装与管理Kubernetes应用程序的工具，我们可以
 
 Deployment通常是首选，因为它定义了ReplicaSet以确保所需数量的Pod始终可用，并指定替换Pod的策略，例如RollingUpdate。
 
-## 1.6. kubernetes网络
+## 1.7. kubernetes网络
 kubernetes 支持各种不同的网络插件。
 
 下面是flannel网络的运行模式:
