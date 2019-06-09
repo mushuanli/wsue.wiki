@@ -25,7 +25,7 @@ Docker中的容器化是通过依赖两大技术：
 ### 1.1.3 docker 概念
 docker 有3个核心概念:
 * 镜像(Image): 应用程序映像。
-  Image是一个特殊的文件系统，除了提供容器运行时所需的程序、库、资源、配置等文件外，还包含了一些为运行时准备的一些配置参数（如匿名卷、环境变量、用户等）。镜像不包含任何动态数据，其内容在构建之后也不会被改变。
+  镜像是一个特殊的文件系统，除了提供容器运行时所需的程序、库、资源、配置等文件外，还包含了一些为运行时准备的一些配置参数（如匿名卷、环境变量、用户等）。镜像不包含任何动态数据，其内容在构建之后也不会被改变。
 
 * 容器(Container)：正在运行的Image。但是运行的Image不会修改Image本身内容，所有对Image的改动在容器停止运行后丢失，为了避免数据丢失可以在运行时mount 本地目录。
 
@@ -44,14 +44,78 @@ docker 有3个核心概念:
 
 ![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1a2.png?raw=true)
 
-### 1.1.4 一个例子:
+### 1.1.4 第一个例子: 在CentOS上运行 Ubuntu
+安装Docker:
+```
+yum install -y docker
+systemctl enable docker && systemctl start docker
+```
 
-### 1.1.4 一个例子:
-### 1.1.4 :
+用 docker pull ubuntu 把ubuntu下载到本地:
+```
+[root@localhost ~]# docker images
+REPOSITORY                TAG                 IMAGE ID            CREATED             SIZE
+[root@localhost ~]# docker pull ubuntu
+Using default tag: latest
+Trying to pull repository docker.io/library/ubuntu ...
+latest: Pulling from docker.io/library/ubuntu
+6abc03819f3e: Pull complete
+05731e63f211: Pull complete
+0bd67c50d6be: Pull complete
+Digest: sha256:f08638ec7ddc90065187e7eabdfac3c96e5ff0f6b2f1762cf31a4f49b53000a5
+Status: Downloaded newer image for docker.io/ubuntu:latest
+[root@localhost ~]# docker images
+REPOSITORY                 TAG                 IMAGE ID            CREATED             SIZE
+docker.io/ubuntu          latest              7698f282e524        3 weeks ago         69.9 MB
+```
+
+docker images 看到ubuntu到镜像仅 69MB 大小，这比起虚拟机来小太多了。而后面安装应用程序时仅添加应用程序的依赖，使得环境很简洁。
+
+运行ubuntu:
+```
+[root@localhost ~]# ls /home/
+admin  enable  manager 
+[root@localhost ~]# docker run -it --rm -v /home/:/builddir ubuntu /bin/bash
+root@90f65fac1f07:/# ls /builddir/
+admin  enable  manager 
+root@1f610ad274b3:/# apt list
+Listing... Done
+adduser/now 3.116ubuntu1 all [installed,local]
+apt/now 1.6.10 amd64 [installed,local]
+base-files/now 10.1ubuntu2.4 amd64 [installed,local]
+base-passwd/now 3.5.44 amd64 [installed,local]
+bash/now 4.4.18-2ubuntu1 amd64 [installed,local]
+......
+```
+
+另外启动一个终端，使用docker ps 可以看到容器已经运行:
+```
+[root@localhost ~]# docker ps
+CONTAINER ID        IMAGE               COMMAND             CREATED             STATUS              PORTS               NAMES
+b6f0b23e4077        ubuntu              "/bin/bash"         14 seconds ago      Up 13 seconds                           elated_minsky
+```
+
+docker run -it --rm -v /home/:/builddir ubuntu /bin/bash 意义：
+*  -i : interactive 交互模式, 可以输入命令
+*  -t : tty         分配一个控制台
+*  --rm: 当容器退出时清除容器文件系统
+*  -v /home/:/builddir : 把本地的/home目录映射到容器内的 /builddir 目录
+*  ubuntu: 镜像名称
+*  /bin/bash: 容器启动的命令。
+
+在容器中可以象在真实系统中一样读写，但是仅在映射的目录下的改动才会保存。
+按control-d 或是输入 exit 退出 /bin/bash, 同时发现容器也退出了，docker ps 看不到容器信息。
+上面就体验到容器就是应用程序的执行环境，当应用程序退出后容器也就退出了。
+
+
+### 1.1.5 第二个例子: 启动nginx 服务
+上面的例子体验了容器访问本地目录功能
+这个例子体验容器当成服务器运行功能。
+
+### 1.1.6 docker 命令介绍
 ![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1a1.png?raw=true)
 
 ## 1.1. kubernetes介绍
-
 
 Kubernetes(k8s)是Google开源的容器集群管理系统（谷歌内部:Borg）, 在Docker技术的基础上，为容器化的应用提供部署运行、资源调度、服务发现和动态伸缩等一系列完整功能，提高了大规模容器集群管理的便捷性。下面是他的主要功能：
 
