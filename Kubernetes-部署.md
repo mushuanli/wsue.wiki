@@ -1,5 +1,7 @@
 # 1. 介绍
 ## 1.1 docker介绍
+docker 是kubertnetes的运行基础。在了解kubernetes前应当先了解docker.
+
 ### 1.1.1 介绍
 
 软件开发会趋于复杂，带来的最大的麻烦在于环境配置。特别是不同的应用有不同的依赖，当软件升级时，依赖冲突经常变成难以解决的问题。
@@ -716,6 +718,20 @@ kubernetes 支持各种不同的网络插件。
 * Flannel通过Etcd服务维护了一张节点间的路由表。
 * 源主机的flanneld服务将原本的数据内容UDP封装后根据自己的路由表投递给目的节点的flanneld服务，数据到达以后被解包，然后直接进入目的节点的flannel0虚拟网卡，
 然后被转发到目的主机的docker0虚拟网卡，最后就像本机容器通信一下的有docker0路由到达目标容器。
+
+## 1.8. 云上的kubernetes
+### 1.8.1 AKS 介绍
+微软的Azure Kubernetes Service以下简称AKS，提供简单的部署，管理与操作界面，具有以下的几个特点：
+
+* 订阅者不必担心升级与修正问题，AKS提供自动更新与修正
+* AKS服务具有高可用度与高可靠性
+* AKS可以透过命令或UI简单的调整扩充
+* AKS具有自我修复能力
+* AKS提供API Server监控机制
+* AKS可以透过Azure AD以及Role Base Access Control（RBAC）控管丛集的存取安全性
+* AKS服务的Azure托管的管理控制平台（Control plane/Master nodes）提供免费使用
+这边要特别说明，AKS管理控制平台是由微软托管的，**订阅者不需要设定Master nodes**，订阅的使用者透过Kubernetes API endpoint，使用命令（Azure Cli - az aks）来管理AKS.
+![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/9.png?raw=true)
 
 # 2. Centos7安装
 安装可以分成3个部分：
