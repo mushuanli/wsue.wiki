@@ -222,6 +222,46 @@ CONTAINER ID        IMAGE               COMMAND             CREATED             
 ### 1.1.6 docker 命令介绍
 ![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1a1.png?raw=true)
 
+### 1.1.7 构建自己的镜像
+构建自己的镜像有多个方法，例如直接从 tar 包生成，
+但是大部分镜像都是继承某个系统，例如在ubuntu或是centos (因为大部分应用都是在某个系统上开发)
+这时就使用dockerfile, 下面是它的一个例子:
+Dockerfile文件格式如下：
+```
+##  Dockerfile文件格式
+
+# This dockerfile uses the ubuntu image
+# VERSION 2 - EDITION 1
+# Author: docker_user
+# Command format: Instruction [arguments / command] ..
+ 
+# 1、第一行必须指定 基础镜像信息
+FROM ubuntu
+ 
+# 2、维护者信息
+MAINTAINER docker_user docker_user@email.com
+ 
+# 3、镜像操作指令
+RUN echo "deb http://archive.ubuntu.com/ubuntu/ raring main universe" >> /etc/apt/sources.list
+RUN apt-get update && apt-get install -y nginx
+RUN echo "\ndaemon off;" >> /etc/nginx/nginx.conf
+ 
+# 4、容器启动执行指令
+CMD /usr/sbin/nginx
+```
+Dockerfile 分为四部分：基础镜像信息、维护者信息、镜像操作指令、容器启动执行指令。
+* 一开始必须要指明所基于的镜像名称，
+* 接下来一般会说明维护者信息；
+* 后面则是镜像操作指令，例如 RUN 指令。每执行一条RUN 指令，镜像添加新的一层，并提交；
+* 最后是 CMD 指令，来指明运行容器时的操作命令。
+
+构建
+```
+docker build -f /path/to/a/Dockerfile .
+```
+
+构建好后 docker images 可以看到新建的镜像.
+
 ## 1.1. kubernetes介绍
 
 Kubernetes(k8s)是Google开源的容器集群管理系统（谷歌内部:Borg）, 在Docker技术的基础上，为容器化的应用提供部署运行、资源调度、服务发现和动态伸缩等一系列完整功能，提高了大规模容器集群管理的便捷性。下面是他的主要功能：
