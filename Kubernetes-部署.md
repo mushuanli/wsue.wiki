@@ -971,6 +971,7 @@ EOF
 yum install -y kubelet kubeadm kubectl
 systemctl enable kubelet && systemctl start kubelet
 ```
+
 如果上不了谷歌，那么根据这个下载image和yum安装 
 ```
 # https://blog.csdn.net/jb19900111/article/details/88884848
