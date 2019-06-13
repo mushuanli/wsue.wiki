@@ -153,7 +153,7 @@ docker run -it --rm -v /home/:/builddir ubuntu /bin/bash 意义：
 
 ### 1.1.5 第二个例子: 启动nginx 服务
 上面的例子体验了容器访问本地目录功能
-这个例子体验容器当成服务器运行功能, 体现了docker 作为服务器应用的分发工具特色(一个镜像就是应用的完整运行环境)。
+这个例子体验容器当成服务器运行功能, 体现了docker 作为服务器应用的分发工具特色(一个镜像就是应用的完整运行环境,即拉即用(pull and run))。
 
 ```
 [root@localhost ~]# docker pull nginx
