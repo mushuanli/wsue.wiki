@@ -47,6 +47,9 @@ docker 有3个核心概念:
 ![](https://github.com/mushuanli/wsue/blob/master/img/kubernetes/1a2.png?raw=true)
 
 ### 1.1.4 第一个例子: 在CentOS上运行 Ubuntu
+
+这个例子体现了docker作为轻量级虚拟机的特点(共用内核，但是系统不一样):
+
 安装Docker:
 ```
 yum install -y docker
@@ -150,7 +153,7 @@ docker run -it --rm -v /home/:/builddir ubuntu /bin/bash 意义：
 
 ### 1.1.5 第二个例子: 启动nginx 服务
 上面的例子体验了容器访问本地目录功能
-这个例子体验容器当成服务器运行功能。
+这个例子体验容器当成服务器运行功能, 体现了docker 作为服务器应用运行环境特色。
 
 ```
 [root@localhost ~]# docker pull nginx
