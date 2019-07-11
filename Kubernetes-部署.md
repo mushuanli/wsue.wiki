@@ -1174,5 +1174,58 @@ Commercial support is available at
 ```
 还可以访问 master node/ 或是 svr 运行的 worker node 的 svr 开放端口:
 
+附nginx 的service 和 deployment 编写方法，
+通过 
+kubectl create -f nginx.yaml
+创建
+通过：
+kubectl delete -f nginx.yaml
+删除
+```
 
+[root@k8smaster ~]# cat nginx.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+spec:
+  ports:
+  - port: 8000 # the port that this service should serve on
+    # the container on each pod to connect to, can be a name
+    # (e.g. 'www') or a number (e.g. 80)
+    targetPort: 80
+    protocol: TCP
+  # just like the selector in the deployment,
+  # but this time it identifies the set of pods to load balance
+  # traffic to.
+  selector:
+    app: nginx
+  type: LoadBalancer
 
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+spec:
+  selector:
+    matchLabels:
+      app: nginx
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+      - name: nginx
+        image: 10.206.138.106:5000/nginx:latest
+        resources:
+          limits:
+            memory: "128Mi"
+            cpu: "250m"
+        ports:
+        - containerPort: 80
+      imagePullSecrets:
+        - name: vmireposec
+```
