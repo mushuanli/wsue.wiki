@@ -36,5 +36,33 @@ web 是它的控制界面，在web上面可以执行 cyper shell 指令，可以
 
 # 使用
 桌面版的 neo4j只支持一个数据库。
-如果想清除当前数据库，在 web 左边有 "Clear local data", 或是执行: "MATCH (n) DETACH DELETE n;"
+如果想清除当前数据库，在 web 左边有 "Clear local data", 或是执行: 
+```
+MATCH (n) DETACH DELETE n;
+```
+
+## CyperSQL语法:
+### CREATE
+create用于创建节点或是联系,创建时指定名字：标签{属性}
+标签可以有多个，之间使用：隔开，每个标签也可以也多个属性，都放在{} 内
+联系的名字可以省略，联系的两个节点间有方向
+```
+CREATE (ee:Person { name: "Emil", from: "Sweden", klout: 99 })
+
+CREATE (js:Person { name: "Johan", from: "Sweden", learn: "surfing" }),
+(ee)-[:KNOWS {since: 2001}]->(js),(ee)-[:KNOWS {rating: 5}]->(ir),
+
+```
+
+### DELETE
+删除节点或联系
+
+### REMOVE
+删除节点或联系的属性或标签
+
+### SET
+向现有节点或联系添加新属性， 或修改属性值
+
+
+
 
