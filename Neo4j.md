@@ -48,7 +48,7 @@ MATCH (n) DETACH DELETE n;
 MATCH (n) DETACH DELETE n;
 ```
 
-### 显示数据库
+### 查询数据库(RETURN)
 ```
 MATCH (n) RETURN n 
 ```
