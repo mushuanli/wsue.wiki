@@ -36,4 +36,5 @@ web 是它的控制界面，在web上面可以执行 cyper shell 指令，可以
 
 # 使用
 桌面版的 neo4j只支持一个数据库。
-如果想清除当前数据库，在 web 左边有 "Clear local data"
+如果想清除当前数据库，在 web 左边有 "Clear local data", 或是执行: "MATCH (n) DETACH DELETE n;"
+
