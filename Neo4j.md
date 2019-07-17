@@ -42,6 +42,17 @@ MATCH (n) DETACH DELETE n;
 ```
 
 ## CyperSQL语法:
+
+### 清除数据库
+```
+MATCH (n) DETACH DELETE n;
+```
+
+### 显示数据库
+```
+MATCH (n) RETURN n 
+```
+
 ### CREATE
 create用于创建节点或是联系,创建时指定名字：标签{属性}
 标签可以有多个，之间使用：隔开，每个标签也可以也多个属性，都放在{} 内
@@ -56,6 +67,12 @@ CREATE (js:Person { name: "Johan", from: "Sweden", learn: "surfing" }),
 
 ### DELETE
 删除节点或联系
+```
+MATCH (:Person {name: "Emil"})-[r:KNOWS]-(:Person {name: "Johan"}) 
+DELETE r
+
+MATCH (n:Person) WHERE n.name = "Emil" delete n
+```
 
 ### REMOVE
 删除节点或联系的属性或标签
