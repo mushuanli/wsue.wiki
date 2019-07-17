@@ -1,10 +1,10 @@
-install
-
+# 安装
+这里使用 docker 方式运行：
 ```
 docker pull neo4j
 ```
 
-share dirs:
+docker方式运行时相关目录:
 * /conf
 * /data
 * /import
@@ -13,17 +13,27 @@ share dirs:
 * /plugins
 * /ssl
 
-run(limit listen to ipv4 port):
+运行，并且允许ipv4 https访问(必须设置NEO4J_dbms_connectors_default__listen__address 要不默认是ipv6):
 ```
 docker run -it --rm -d -p 7473:7473 -p 7687:7687 --env=NEO4J_dbms_connectors_default__listen__address=0.0.0.0 -v /home/neo4j/data:/data -v /home/neo4j/logs:/logs --name neo4j neo4j
 ```
 
-enter cyper shell:(auth info: neo4j/neofj)
+通过cyper shell执行命令:(auth info: neo4j/neofj)
 ```
 docker exec -it neo4j bin/cypher-shell
 ```
 
-access webconsole(169.254.0.1 is neo4j's host IPv4 address):
+通过web访问(169.254.0.1 is neo4j's host IPv4 address):
 ```
-https://169.254.0.1:7473/browser/
+https://169.254.0.1:7473/
 ```
+web 是它的控制界面，在web上面可以执行 cyper shell 指令，可以查看 neo4j 状态
+最上面是cyper shell 命令行, 中间是数据库状态，下面是一些常用命令链接:
+* "Start Learning": neo4j简单介绍
+* "Write Code": 几个图数据库例子代码, 双击代码, 会自动复制代码到上面的 cyper shell, 然后点 cyper shell 右边的运行(三角形按钮)，就可以执行
+中间就会显示结果
+* "Monitor": 系统状态
+
+# 使用
+桌面版的 neo4j只支持一个数据库。
+如果想清除当前数据库，在 web 左边有 "Clear local data"
