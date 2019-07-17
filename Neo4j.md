@@ -67,11 +67,21 @@ CREATE (js:Person { name: "Johan", from: "Sweden", learn: "surfing" }),
 
 ### DELETE
 删除节点或联系
+
+删除联系：
 ```
 MATCH (:Person {name: "Emil"})-[r:KNOWS]-(:Person {name: "Johan"}) 
 DELETE r
+```
 
-MATCH (n:Person) WHERE n.name = "Emil" delete n
+删除没有联系的节点：
+```
+MATCH (n:Person { name: "Emil" } ) delete n
+```
+
+删除节点和它所有相关的联系：
+```
+MATCH (n:Person { name: "Emil" } ) detach delete n
 ```
 
 ### REMOVE
